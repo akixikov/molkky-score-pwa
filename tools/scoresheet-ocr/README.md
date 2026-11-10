@@ -24,6 +24,8 @@
    - 相手チームも同じ手順で読む（`sides.json` の A/B を逆にして `strips` → `readings_them.txt` → `solved_them.json`）
 6. **試合データにする** — `python3 tools/scoresheet-ocr/matches.py $W/solved.json $W/solved_them.json $W/meta.json > $W/matches.json`
    - `meta.json` に試合ごとの日付・大会名・相手・ゲームごとの表と先攻を書く（書式は `matches.py` の先頭）
+   - 先攻は用紙の左の列のチーム。手書きの「先行」などがあればそちらに従う（2026年4〜10月の用紙で、投擲の数から確かめられる全ゲームで一致）
+   - 上がりも失格もなく終わったゲームは時間切れで、その時点でリードしている方の勝ち。`matches.py` は勝者を入れないので、取り込んだあとアプリの結果画面で勝者を直す
 7. **確認してもらう** — `python3 tools/scoresheet-ocr/review.py $W $W/matches.json $W/meta.json $W/review.html`
    - PWA と同じスコアシートの形で、各ゲームの横に用紙の表を並べたページ。依頼者に見せて、シートに書く前に必ず確認をもらう
    - 読みにくいマスやルールに合わない行（`check` 付きの行、選手名、先攻）は、ページを作る前にその場で依頼者に聞く
