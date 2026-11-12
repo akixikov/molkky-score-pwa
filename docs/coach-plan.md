@@ -20,18 +20,18 @@
 ヒット率は 75〜80% でほぼ横並び。上がった 32 ゲームのうち 16 は 38 点台に入った次の 1 投で上がっている。
 → **差が出やすいのは「詰め」と「順番」**で、全体のヒット率ではなさそう。
 
-2026-11-09 のサンプルレポート（6.1）で分かったこと:
-- **ブレーク（先攻の 1 投目）は得点しやすい**（平均 8.9 点、12 点が 15/60。後攻の 1 投目は 6.5 点、2〜6 投目は 5.5 点）。
-  先攻のゲームは 23 中 14 勝、後攻は 22 中 10 勝。
+2026-11-09 のサンプルレポート（6.1。2026-11-12 にチームのシートのデータで作り直した）で分かったこと:
+- **ブレーク（先攻の 1 投目）は得点しやすい**（平均 8.7 点、12 点が 15/66。後攻の 1 投目は 6.6 点、2〜6 投目は 5.5 点）。
+  先攻のゲームは 26 中 16 勝、後攻は 25 中 11 勝。
   各サイドの 1 投目を誰が投げるかは投げる順で決まるので、**選手どうしの比較では各サイドの 1 投目を外す**。
   外さないと、1 番目に投げる選手の積み上げが高く出る（実際に誤った所見が出た）
 - **後の番目ほど点が出にくい**（ピンが散らばる）。チームの 3・6 投目は相手も含めて低く、3 人で回すと 3 番目の人がほぼそこに投げる。
   生の平均で比べると 3 番目の人が課題に見える（実際に誤った所見が出た。相手の同じ番目と比べると差はなかった）。3.1 の Build を参照
-- 勝ちと負けを一番よく分けるのは **2〜6 投目の合計**（勝ち中央値 29 点・負け 21 点。30 点以上なら 15 中 12 勝、未満は 31 中 13 勝）。
-  1 投目を除くので先攻・後攻に左右されない。負けた 24 ゲームのうち、相手の記録がある 21 では 18 で相手が先に 38 点に着いていて、
+- 勝ちと負けを一番よく分けるのは **2〜6 投目の合計**（勝ち中央値 30 点・負け 21 点。30 点以上なら 16 中 13 勝、未満は 30 中 12 勝）。
+  1 投目を除くので先攻・後攻に左右されない。負けた 24 ゲームのうち 19 で相手が先に 38 点に着いていて、
   38 点以上で 3 投以上投げて上がれなかったのは 2 だけ。詰めより、38 点に着くまでの速さが課題になりやすい
 - 先攻と相手の投擲は、紙のスコアシートからも起こせる（用紙の左の列が先攻。`tools/scoresheet-ocr/README.md`）。
-  元の記録で勝敗が推測で埋められていたゲームがあり、用紙で 4 ゲームが負けから勝ちに変わった（相手の 3 連続ミス 2、時間切れでリード 2）
+  9 月までの大会もシートに相手の投擲・先攻が入っている。手元の古い変換データでは 4 ゲームが負けのままだった（シートでは直っていた）ので、分析は必ずシートから取り込んだデータで行う
 - 投げる順のシミュレーションを「N 投以内に上がる割合」で比べると、N 投目を投げる位置が有利になるだけで順位が N 次第で入れ替わる。
   相手の上がり投数を記録から引いて比べると、6 通りの差は 1 ポイントほど（3.2 (a)）
 
@@ -196,26 +196,30 @@ Claude のセッションでの大会後レポート（HTML）          ← Phas
 
 **サンプルの作り方（Phase 3 の実装までの手順）**
 
-0. アプリの最新のバックアップを `fixtures-private/` に置く（手元のファイルは古いことがある）
-1. 紙のシートから先攻・相手の投擲・勝敗を足す（`fixtures-private/` で実行）
+0. チームのシートから全試合を取り込む（`fixtures-private/` で実行。読むだけでシートは変えない）
    ```sh
-   python3 -I reports/scripts/augment.py <backup.json> ocr-work ocr-samples > reports/backup-augmented.json 2> reports/augment.log
+   python3 -I reports/scripts/pull.py sync.json > sheet-matches.json
    ```
-   - 用紙の表と記録のゲームを、写真の日付と自チームの得点の近さで対応させる。`augment.log` で対応と勝者の修正を確かめる
-   - 最新のバックアップに相手の投擲や勝者がすでに入っていれば、この手順は要らなくなる
-2. TypeScript のスクリプトを束ねる（`src/` の `deriveSet`・`stats.ts` をそのまま使う。`$T` は作業用の一時フォルダ）
+   - `sync.json` はアプリの Team sync と同じウェブアプリの URL と合言葉（`{"url": ..., "token": ...}`）。非公開のフォルダにだけ置く
+   - 削除された試合は除く。シートには大会の相手の投擲と先攻も入っている（2026-11-12 時点で大会 51 ゲームすべて）
+   - シートを目で確かめるだけなら Google Sheets のコネクタでも読める（シート ID は `fixtures-private/sheet.json`）。
+     コネクタの結果はファイルにならないので、スクリプトに渡すのは `pull.py` で取り込んだものにする
+1. TypeScript のスクリプトを束ねる（`src/` の `deriveSet`・`stats.ts` をそのまま使う。`$T` は作業用の一時フォルダ）
    ```sh
    for f in analyze trend; do
      npx -y -p node@22 node node_modules/rolldown/bin/cli.mjs fixtures-private/reports/scripts/$f.ts --platform node --format esm -o $T/$f.mjs
    done
    ```
-3. 数字を出す（`fixtures-private/reports/` で実行。`../ocr-work/m2.json` はシートにまだない大会を OCR で起こした分）
+2. 数字を出す（`fixtures-private/reports/` で実行）
    ```sh
-   node $T/analyze.mjs sample-data.json backup-augmented.json ../ocr-work/m2.json   # KPI・選手カード・投げる順・勝ち負け
-   node $T/trend.mjs trend-data.json backup-augmented.json ../ocr-work/m2.json      # 大会ごとの推移・全サイドの投擲
+   node $T/analyze.mjs sample-data.json ../sheet-matches.json   # KPI・選手カード・投げる順・勝ち負け
+   node $T/trend.mjs trend-data.json ../sheet-matches.json      # 大会ごとの推移・全サイドの投擲
    ```
-4. 数字を読み、所見の根拠のゲームを確かめてから、Claude が `comments-sample.json` に文章を書く（選手についての文は前向きに）
-5. HTML にする
+   - 紙のシートを OCR で読んだがシートにまだ入れていない大会があれば、その `matches.json` も後ろに並べる（同じ試合を二重にしない）
+3. 数字を読み、所見の根拠のゲームを確かめてから、Claude が `comments-sample.json` に文章を書く（選手についての文は前向きに）。
+   データを入れ替えたときは `python3 -I scripts/facts.py sample-data.json trend-data.json` で文章が引用している数字を出し直し、
+   文章と HTML の表の数字が合っているか確かめる
+4. HTML にする
    ```sh
    python3 -I scripts/render.py sample-data.json comments-sample.json 2026-11-09-sample.html trend-data.json
    ```
