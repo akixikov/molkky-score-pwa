@@ -192,8 +192,34 @@ Claude のセッションでの大会後レポート（HTML）          ← Phas
 - 出力先は `fixtures-private/reports/<YYYY-MM-DD>.html`（実名が入るのでコミットしない。`tools/coach-report/` のコードと見本の作り物データだけをコミットする）
 - 前回のレポートの「次の練習テーマ」を読み、今回の数字で効いたかを冒頭に書く
 - サンプル: `fixtures-private/reports/2026-11-09-sample.html`（数字 `sample-data.json`・文章 `comments-sample.json`）。
-  スクリプトは `fixtures-private/reports/scripts/`（`analyze.ts` は rolldown で束ねて Node 22 で実行、`render.py` が HTML を作る）。
-  Phase 3 の実装で、選手名を外して `tools/coach-report/` に置き直す
+  スクリプトは `fixtures-private/reports/scripts/`。Phase 3 の実装で、選手名を外して `tools/coach-report/` に置き直す
+
+**サンプルの作り方（Phase 3 の実装までの手順）**
+
+0. アプリの最新のバックアップを `fixtures-private/` に置く（手元のファイルは古いことがある）
+1. 紙のシートから先攻・相手の投擲・勝敗を足す（`fixtures-private/` で実行）
+   ```sh
+   python3 -I reports/scripts/augment.py <backup.json> ocr-work ocr-samples > reports/backup-augmented.json 2> reports/augment.log
+   ```
+   - 用紙の表と記録のゲームを、写真の日付と自チームの得点の近さで対応させる。`augment.log` で対応と勝者の修正を確かめる
+   - 最新のバックアップに相手の投擲や勝者がすでに入っていれば、この手順は要らなくなる
+2. TypeScript のスクリプトを束ねる（`src/` の `deriveSet`・`stats.ts` をそのまま使う。`$T` は作業用の一時フォルダ）
+   ```sh
+   for f in analyze trend; do
+     npx -y -p node@22 node node_modules/rolldown/bin/cli.mjs fixtures-private/reports/scripts/$f.ts --platform node --format esm -o $T/$f.mjs
+   done
+   ```
+3. 数字を出す（`fixtures-private/reports/` で実行。`../ocr-work/m2.json` はシートにまだない大会を OCR で起こした分）
+   ```sh
+   node $T/analyze.mjs sample-data.json backup-augmented.json ../ocr-work/m2.json   # KPI・選手カード・投げる順・勝ち負け
+   node $T/trend.mjs trend-data.json backup-augmented.json ../ocr-work/m2.json      # 大会ごとの推移・全サイドの投擲
+   ```
+4. 数字を読み、所見の根拠のゲームを確かめてから、Claude が `comments-sample.json` に文章を書く（選手についての文は前向きに）
+5. HTML にする
+   ```sh
+   python3 -I scripts/render.py sample-data.json comments-sample.json 2026-11-09-sample.html trend-data.json
+   ```
+   スマホ幅（400px）で表示を確かめてから、Artifact として公開し直す（同じリンクのまま更新する）
 
 ## 7. 決まったこと（2026-11-09）
 
