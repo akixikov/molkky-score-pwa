@@ -194,7 +194,11 @@ Claude のセッションでの大会後レポート（HTML）          ← Phas
 - サンプル: `fixtures-private/reports/2026-11-09-sample.html`（数字 `sample-data.json`・文章 `comments-sample.json`）。
   スクリプトは `fixtures-private/reports/scripts/`。Phase 3 の実装で、選手名を外して `tools/coach-report/` に置き直す
 
-**サンプルの作り方（Phase 3 の実装までの手順）**
+**作り方（Phase 3 の実装までの手順）**
+
+ファイルは `fixtures-private/reports/` に、対象の大会の日付 `<D>`（例 `2026-12-05`）で
+`<D>-data.json`（数字）・`<D>-trend.json`（推移）・`<D>-comments.json`（文章）・`<D>.html` と置く。
+見本は `sample-data.json`・`trend-data.json`・`comments-sample.json`・`2026-11-09-sample.html`（`"sample": true` で「サンプル」の札が出る）。
 
 0. チームのシートから全試合を取り込む（`fixtures-private/` で実行。読むだけでシートは変えない）
    ```sh
@@ -212,18 +216,23 @@ Claude のセッションでの大会後レポート（HTML）          ← Phas
    ```
 2. 数字を出す（`fixtures-private/reports/` で実行）
    ```sh
-   node $T/analyze.mjs sample-data.json ../sheet-matches.json   # KPI・選手カード・投げる順・勝ち負け
-   node $T/trend.mjs trend-data.json ../sheet-matches.json      # 大会ごとの推移・全サイドの投擲
+   node $T/analyze.mjs <D>-data.json ../sheet-matches.json   # KPI・選手カード・投げる順・勝ち負け
+   node $T/trend.mjs <D>-trend.json ../sheet-matches.json    # 大会ごとの推移・全サイドの投擲
    ```
    - 紙のシートを OCR で読んだがシートにまだ入れていない大会があれば、その `matches.json` も後ろに並べる（同じ試合を二重にしない）
-3. 数字を読み、所見の根拠のゲームを確かめてから、Claude が `comments-sample.json` に文章を書く（選手についての文は前向きに）。
-   データを入れ替えたときは `python3 -I scripts/facts.py sample-data.json trend-data.json` で文章が引用している数字を出し直し、
-   文章と HTML の表の数字が合っているか確かめる
+3. 数字を読み、所見の根拠のゲームを確かめてから、Claude が `<D>-comments.json` に文章を書く（選手についての文は前向きに）。
+   前回の `comments.json` をもとにし、`focusEvent`（`<D>|<大会名>|tournament`）と `previousTheme`（前回の次のテーマ）を入れ替える
+   ```sh
+   python3 -I scripts/facts.py <D>-data.json <D>-trend.json <D>   # 文章が引用する数字（3 つ目は対象の大会の日付）
+   ```
+   - 選手ごとの数字（積み上げの平均など）は、HTML の表と同じ計算（2 投目以降・38 点未満）のものを使う。
+     `facts.py` の別の定義の数字を書くと、文章と表がずれる。書いたあと文章と表の数字が合っているか確かめる
 4. HTML にする
    ```sh
-   python3 -I scripts/render.py sample-data.json comments-sample.json 2026-11-09-sample.html trend-data.json
+   python3 -I scripts/render.py <D>-data.json <D>-comments.json <D>.html <D>-trend.json
    ```
-   スマホ幅（400px）で表示を確かめてから、Artifact として公開し直す（同じリンクのまま更新する）
+   スマホ幅（400px）で表示を確かめてから、Artifact として公開し直す（同じリンクのまま更新する。
+   リンクを知っている人は誰でも見られる設定なので、公開した時点でチームに見える）
 
 ## 7. 決まったこと（2026-11-09）
 
