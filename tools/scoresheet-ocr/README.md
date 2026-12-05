@@ -11,6 +11,9 @@
 1. **表を切り出す** — `python3 tools/scoresheet-ocr/prepare.py headers $W <写真...>`
    - 各写真のセットの表を見つけて台形補正し、`$W/tables/` に保存（`*_lines.jpg` は検出した罫線の確認用）
    - `$W/headers.jpg` に全部の表の選手名欄を並べる
+   - 上下逆の写真は表を正しく見つけられない。先に 180 度回転してから実行する（`cv2.rotate(im, cv2.ROTATE_180)` で上書き）
+   - 見つかった表がゲーム数より少ないときは、足りない表のあたりだけを切り出した写真（例: `IMG_0001a.jpg`）を作り、
+     それも `headers` に渡す。表の名前は切り出した写真の名前（`IMG_0001a/0`）になる
 2. **自チームの側を決める** — `headers.jpg` を見て `$W/sides.json` に `{"IMG_0001/0": "A", ...}`（A＝左、B＝右）
 3. **自チームだけを並べる** — `python3 tools/scoresheet-ocr/prepare.py strips $W $W/sides.json`
    - `$W/strips/<写真>.jpg` に、セットごとの「ターン番号｜自チームの選手欄｜計」だけが並ぶ
