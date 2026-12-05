@@ -52,8 +52,12 @@ describe.skipIf(!has)('real log (private fixture)', () => {
     // Engine finishes agree with the recorded Event column.
     const recorded = raw.filter((r) => r.throws.some((x) => x.event === 'Finish')).length;
     expect(perGame.filter((g) => g.some((r) => r.event === 'Finish'))).toHaveLength(recorded);
-    // かず from 5–9 to go, first throws of a game excluded as in the report.
-    const kazu = rows.filter((r) => r.player === 'かず' && r.teamIdx > 1 && r.remaining >= 5 && r.remaining <= 9);
-    expect([kazu.length, kazu.filter((r) => r.event === 'Finish').length]).toEqual([20, 11]);
+    // From 5–9 to go, first throws of a game excluded as in the report: the player with the most such throws.
+    // Picked by count so that no player's name appears in the public repo.
+    const zone = rows.filter((r) => r.teamIdx > 1 && r.remaining >= 5 && r.remaining <= 9);
+    const byPlayer = Map.groupBy(zone, (r) => r.player);
+    const top = [...byPlayer.values()].sort((a, b) => b.length - a.length);
+    expect(top[0].length).toBeGreaterThan(top[1].length);
+    expect([top[0].length, top[0].filter((r) => r.event === 'Finish').length]).toEqual([20, 11]);
   });
 });
